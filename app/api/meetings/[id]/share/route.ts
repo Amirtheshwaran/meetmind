@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { isLocalMode } from '@/lib/db';
 import { supabaseAdmin } from '@/lib/supabase';
 
 export async function GET(
@@ -6,6 +7,12 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
+  if (isLocalMode()) {
+    return NextResponse.json(
+      { error: 'Share links require Supabase configuration.' },
+      { status: 501 }
+    );
+  }
   try {
     const { data, error } = await supabaseAdmin
       .from('meeting_summaries')

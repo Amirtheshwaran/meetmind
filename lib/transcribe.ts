@@ -12,16 +12,30 @@ function getGroq() {
 
 const BUCKET = process.env.SUPABASE_STORAGE_BUCKET ?? 'meeting-audio';
 
-function hasGroqKey(): boolean {
-  const key = process.env.GROQ_API_KEY;
-  return !!(key && !key.includes('gsk_') && key.trim().length > 10);
+export function hasGroqKey(key: string | undefined = process.env.GROQ_API_KEY): boolean {
+  if (!key) return false;
+  const trimmed = key.trim();
+  if (trimmed.length <= 10 || /your[_-]|placeholder|example/i.test(trimmed)) return false;
+  return trimmed.startsWith('gsk_');
+}
+
+function resolveUploadPath(storagePath: string): string {
+  if (!storagePath || storagePath.includes('\0') || path.isAbsolute(storagePath)) {
+    throw new Error('Invalid storage path');
+  }
+  const uploadsRoot = path.resolve(process.cwd(), 'public', 'uploads');
+  const resolved = path.resolve(uploadsRoot, storagePath);
+  if (!resolved.startsWith(uploadsRoot + path.sep)) {
+    throw new Error('Storage path escapes uploads directory');
+  }
+  return resolved;
 }
 
 export async function transcribeAudio(storagePath: string): Promise<string> {
   let buffer: Buffer;
 
   if (isLocalMode()) {
-    const localPath = path.join(process.cwd(), 'public', 'uploads', storagePath);
+    const localPath = resolveUploadPath(storagePath);
     if (!fs.existsSync(localPath)) {
       throw new Error(`Local audio file not found at ${localPath}`);
     }
