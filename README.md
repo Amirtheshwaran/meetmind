@@ -58,14 +58,13 @@ npm run build   # Production build
 
 No automated test suite is configured yet.
 
-## Known limitations and bugs
+## Known limitations
 
-This repository is an early prototype and has several blocking bugs to resolve before real use:
+This repository is an early prototype and should not be deployed as a multi-user service as-is:
 
-- **Inverted API key validation forces mock mode:** `hasGroqKey()` in `lib/transcribe.ts` returns `!key.includes('gsk_')`, and `hasGeminiKey()` in `lib/summarize.ts` returns `!key.includes('AIza')`. Because real Groq and Gemini keys contain those prefixes, valid keys are rejected and processing falls back to hardcoded mock transcripts and summaries.
-- **Unvalidated upload path:** `app/api/meetings/upload/route.ts` passes the `?storagePath=` query parameter directly to `path.join(process.cwd(), 'public', 'uploads', storagePath)` without containment checks or authentication (similarly in `lib/db.ts` and `lib/transcribe.ts`). Do not expose this server to untrusted networks.
-- **No authentication or Row-Level Security:** API routes have no authentication checks, and `supabase/schema.sql` defines no RLS policies.
-- **Incomplete speaker diarization:** Groq Whisper is called with `response_format: 'text'`, which does not perform speaker diarization. Speaker labels appear only when input text already contains `[mm:ss] Name:` prefixes (as in the mock transcript).
-- **Supabase/local parity gaps:** `app/api/meetings/[id]/share/route.ts` calls `supabaseAdmin` unconditionally (breaks in local mode), `components/ShareButton.tsx` does not handle failed responses, `components/AudioPlayer.tsx` serves `/uploads/${storagePath}` instead of signed URLs for private Supabase Storage buckets, and `deleteMeeting` in `lib/db.ts` does not remove uploaded audio from Storage.
+- **No authentication or Row-Level Security:** API routes have no authentication checks, and `supabase/schema.sql` defines no RLS policies. Do not expose this server to untrusted networks.
+- **Mock fallback when API keys are absent:** When `GROQ_API_KEY` (prefix `gsk_`) or `GEMINI_API_KEY` (prefix `AIza`) is missing or set to a placeholder, processing returns hardcoded sample transcripts and summaries instead of running live inference.
+- **Incomplete speaker diarization:** Groq Whisper is called with `response_format: 'text'`, which does not perform speaker diarization. Speaker labels appear only when input text already contains `[mm:ss] Name:` prefixes (as in the sample transcript).
+- **Supabase/local parity gaps:** `components/AudioPlayer.tsx` serves `/uploads/${storagePath}` instead of signed URLs for private Supabase Storage buckets, `deleteMeeting` in `lib/db.ts` does not remove uploaded audio from Supabase Storage, and share links require Supabase (return HTTP `501` in local mode).
 - **Legacy model identifier:** `lib/summarize.ts` targets `gemini-1.5-flash`.
 - **Minor housekeeping:** `package.json` name is still `meeting-summary-app`, `AGENTS.md` contains default Next.js boilerplate, and no `LICENSE` file is committed.

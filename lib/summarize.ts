@@ -26,9 +26,11 @@ export interface MeetingAnalysis {
   }>;
 }
 
-function hasGeminiKey(): boolean {
-  const key = process.env.GEMINI_API_KEY;
-  return !!(key && !key.includes('AIza') && key.trim().length > 10);
+export function hasGeminiKey(key: string | undefined = process.env.GEMINI_API_KEY): boolean {
+  if (!key) return false;
+  const trimmed = key.trim();
+  if (trimmed.length <= 10 || /your[_-]|placeholder|example/i.test(trimmed)) return false;
+  return trimmed.startsWith('AIza');
 }
 
 // Static system prompt (~150 tokens — only transcript varies, keeping costs minimal)

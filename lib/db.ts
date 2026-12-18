@@ -350,8 +350,12 @@ export async function deleteMeeting(id: string): Promise<void> {
     const db = readLocalDB();
     const meeting = db.meetings.find((m: any) => m.id === id);
     if (meeting && meeting.storage_path) {
-      const localAudioPath = path.join(process.cwd(), 'public', 'uploads', meeting.storage_path);
-      if (fs.existsSync(localAudioPath)) {
+      const uploadsRoot = path.resolve(process.cwd(), 'public', 'uploads');
+      const localAudioPath = path.resolve(uploadsRoot, meeting.storage_path);
+      if (
+        localAudioPath.startsWith(uploadsRoot + path.sep) &&
+        fs.existsSync(localAudioPath)
+      ) {
         try { fs.unlinkSync(localAudioPath); } catch {}
       }
     }
